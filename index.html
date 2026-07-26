@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terumbu.Pixel — Akuarium Piksel yang Hidup di Layar Kamu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --abyss:#020c14;
+    --abyss-deep:#010912;
+    --deep-teal:#062840;
+    --panel:#0a2236;
+    --reef-cyan:#4dd8ff;
+    --reef-cyan-soft:#2b8fb0;
+    --coral-orange:#ff6f61;
+    --jelly-violet:#b478ff;
+    --foam:#eaf6fb;
+    --foam-soft:rgba(234,246,251,0.66);
+    --foam-faint:rgba(234,246,251,0.38);
+    --font-pixel-lg:'VT323', monospace;
+    --font-pixel-xs:'Press Start 2P', monospace;
+    --font-mono:'Space Mono', monospace;
+    --font-body:'Inter', sans-serif;
+    --edge:1px solid rgba(234,246,251,0.1);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--abyss);
+    color:var(--foam);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    position:relative;
+  }
+  body.menu-open{ overflow:hidden; }
+
+  h1,h2,h3{ margin:0; }
+  p{ margin:0; }
+  a{ color:inherit; text-decoration:none; }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:0.7rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--reef-cyan);
+    display:flex; align-items:center; gap:0.6em;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px; height:6px; border-radius:1px;
+    background:var(--reef-cyan);
+    box-shadow:0 0 6px 2px rgba(77,216,255,0.7);
+    animation:pulse 2s ease-in-out infinite;
+    flex:none;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 clamp(20px,5vw,56px); position:relative; z-index:2; }
+
+  /* ---------------- AMBIENT BUBBLES (page-wide signature) ---------------- */
+  .bubble-field{ position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+  .bg-bubble{
+    position:absolute; bottom:-40px;
+    border-radius:50%;
+    border:1px solid rgba(77,216,255,0.28);
+    background:rgba(77,216,255,0.03);
+    animation:rise linear infinite;
+  }
+  @keyframes rise{
+    0%{ transform:translateY(0) translateX(0); opacity:0; }
+    8%{ opacity:0.55; }
+    92%{ opacity:0.4; }
+    100%{ transform:translateY(-115vh) translateX(var(--drift,20px)); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce){ .bg-bubble{ animation:none; display:none; } }
+
+  /* ---------------- NAV ---------------- */
+  header.site-nav{
+    position:fixed; top:0; left:0; right:0; z-index:200;
+    background:rgba(2,12,20,0.7);
+    backdrop-filter:blur(10px);
+    border-bottom:var(--edge);
+  }
+  .nav-inner{
+    max-width:1180px; margin:0 auto;
+    padding:14px clamp(20px,5vw,56px);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo{ display:flex; align-items:center; gap:10px; }
+  .logo svg{ width:28px; height:28px; flex:none; }
+  .logo-text{ display:flex; flex-direction:column; }
+  .logo-text .name{ font-family:var(--font-pixel-xs); font-size:0.72rem; letter-spacing:0.02em; color:var(--foam); }
+  .logo-text .tag{ font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--foam-faint); margin-top:3px; }
+
+  nav.desktop-links{ display:flex; align-items:center; gap:32px; }
+  nav.desktop-links a{
+    font-family:var(--font-mono); font-size:0.78rem; color:var(--foam-soft); position:relative; padding:4px 0;
+  }
+  nav.desktop-links a:hover{ color:var(--foam); }
+  nav.desktop-links a::after{
+    content:""; position:absolute; left:0; bottom:-2px; height:1px; width:0;
+    background:var(--reef-cyan); transition:width 0.25s ease;
+  }
+  nav.desktop-links a:hover::after{ width:100%; }
+  .nav-cta{
+    font-family:var(--font-mono); font-size:0.76rem; padding:9px 18px; border-radius:3px;
+    background:var(--reef-cyan); color:#03131c; font-weight:700;
+  }
+  .nav-cta:hover{ filter:brightness(1.08); }
+
+  /* hamburger styled as an equalizer / sonar wave */
+  .hamburger{
+    display:none; align-items:flex-end; gap:4px; width:32px; height:26px;
+    background:none; border:none; cursor:pointer; padding:0; position:relative; z-index:210;
+  }
+  .hamburger .bar{
+    width:5px; border-radius:1px; background:var(--reef-cyan);
+    box-shadow:0 0 6px rgba(77,216,255,0.5);
+    transition:all 0.32s cubic-bezier(.4,0,.2,1);
+  }
+  .hamburger .bar:nth-child(1){ height:12px; }
+  .hamburger .bar:nth-child(2){ height:22px; }
+  .hamburger .bar:nth-child(3){ height:16px; }
+  .hamburger.active{ align-items:center; }
+  .hamburger.active .bar:nth-child(1){ height:2px; transform:rotate(45deg); background:var(--coral-orange); }
+  .hamburger.active .bar:nth-child(2){ height:2px; width:5px; opacity:0; }
+  .hamburger.active .bar:nth-child(3){ height:2px; transform:rotate(-45deg); margin-left:-9px; background:var(--coral-orange); }
+
+  .mobile-menu{
+    position:fixed; inset:0; z-index:190;
+    background:radial-gradient(circle at 80% 15%, #0a2f45 0%, #020c14 65%);
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+    gap:24px; padding:0 32px;
+    transform:translateY(-100%); opacity:0;
+    transition:transform 0.45s cubic-bezier(.4,0,.2,1), opacity 0.3s ease;
+    pointer-events:none;
+  }
+  .mobile-menu.open{ transform:translateY(0); opacity:1; pointer-events:auto; }
+  .mobile-menu a{ font-family:var(--font-pixel-lg); font-size:2.3rem; color:var(--foam); }
+  .mobile-menu a:hover{ color:var(--reef-cyan); }
+  .mobile-menu .mm-cta{
+    margin-top:8px; font-family:var(--font-mono); font-size:0.85rem; font-weight:700;
+    background:var(--reef-cyan); color:#03131c; padding:12px 24px; border-radius:3px;
+  }
+  .mobile-menu .mm-foot{ font-family:var(--font-mono); font-size:0.65rem; color:var(--foam-faint); letter-spacing:0.1em; }
+
+  /* ---------------- HERO ---------------- */
+  .hero{ padding:148px 0 90px; position:relative; }
+  .hero-inner{ display:grid; grid-template-columns:1fr; gap:52px; align-items:center; }
+  .hero-copy{ max-width:600px; }
+  .hero-copy .eyebrow{ margin-bottom:18px; }
+  .hero-copy h1{
+    font-family:var(--font-pixel-lg); font-weight:400; line-height:1;
+    font-size:clamp(2.6rem, 7vw, 4.3rem); letter-spacing:0.01em;
+  }
+  .hero-copy h1 em{ font-style:normal; color:var(--reef-cyan); }
+  .hero-copy p.sub{ margin-top:20px; font-size:1.02rem; line-height:1.65; color:var(--foam-soft); max-width:480px; }
+  .hero-actions{ display:flex; flex-wrap:wrap; gap:14px; margin-top:30px; }
+  .btn-primary, .btn-ghost{
+    font-family:var(--font-mono); font-size:0.82rem; padding:13px 24px; border-radius:4px;
+    display:inline-flex; align-items:center; gap:8px; transition:transform 0.2s ease, filter 0.2s ease;
+  }
+  .btn-primary{ background:var(--coral-orange); color:#180705; font-weight:700; }
+  .btn-primary:hover{ transform:translateY(-2px); filter:brightness(1.07); }
+  .btn-ghost{ border:1px solid rgba(234,246,251,0.28); color:var(--foam); }
+  .btn-ghost:hover{ border-color:var(--reef-cyan); color:var(--reef-cyan); transform:translateY(-2px); }
+
+  .hero-stats{ display:flex; gap:32px; margin-top:40px; flex-wrap:wrap; }
+  .hero-stats .num{ font-family:var(--font-pixel-lg); font-size:1.7rem; color:var(--reef-cyan); line-height:1; }
+  .hero-stats .lbl{ font-family:var(--font-mono); font-size:0.64rem; color:var(--foam-faint); letter-spacing:0.06em; text-transform:uppercase; margin-top:5px; }
+
+  /* device / tank mockup */
+  .device-col{ display:flex; justify-content:center; }
+  .device-frame{
+    position:relative; width:min(94vw, 720px); aspect-ratio:960/540;
+    border-radius:10px; padding:14px;
+    background:linear-gradient(160deg, #0d2536, #041420);
+    box-shadow:0 30px 80px -24px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(234,246,251,0.06);
+  }
+  .device-bezel-label{
+    position:absolute; top:-11px; left:20px; font-family:var(--font-pixel-xs); font-size:0.5rem;
+    letter-spacing:0.06em; color:var(--abyss); background:var(--reef-cyan);
+    padding:4px 8px; border-radius:2px;
+  }
+  .device-screen{
+    position:relative; width:100%; height:100%; border-radius:4px; overflow:hidden; background:#020c14;
+    box-shadow:0 0 90px rgba(30,180,200,0.15), 0 0 200px rgba(60,100,220,0.1);
+  }
+  .device-screen canvas{
+    image-rendering:pixelated; image-rendering:-moz-crisp-edges; image-rendering:crisp-edges;
+    display:block; width:100%; height:100%;
+  }
+  .device-screen #label{
+    position:absolute; bottom:8px; right:12px; color:rgba(255,255,255,0.28);
+    font-family:var(--font-mono); font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; pointer-events:none;
+  }
+  .device-screen #soundBtn{
+    position:absolute; top:8px; left:8px; background:rgba(4,16,22,0.65);
+    border:1px solid rgba(90,220,230,0.4); color:#a8f0f5; font-family:var(--font-mono);
+    font-size:0.62rem; letter-spacing:0.06em; padding:6px 9px; border-radius:3px; cursor:pointer;
+    backdrop-filter:blur(2px); transition:opacity 0.3s, background 0.2s; z-index:5;
+  }
+  .device-screen #soundBtn:hover{ background:rgba(90,220,230,0.2); }
+
+  /* ---------------- SECTION SHELLS ---------------- */
+  section{ position:relative; padding:100px 0; }
+  .section-head{ max-width:640px; margin:0 auto 52px; }
+  .section-head .eyebrow{ margin-bottom:16px; }
+  .section-head h2{
+    font-family:var(--font-pixel-lg); font-weight:400; font-size:clamp(2rem, 4.4vw, 2.9rem); line-height:1.05;
+  }
+  .section-head p{ margin-top:16px; color:var(--foam-soft); font-size:1rem; line-height:1.6; max-width:540px; }
+
+  .depth-tick{
+    display:inline-flex; align-items:center; gap:8px; margin-bottom:14px;
+    font-family:var(--font-mono); font-size:0.68rem; letter-spacing:0.1em; color:var(--jelly-violet);
+  }
+  .depth-tick::before{ content:"—"; color:var(--jelly-violet); }
+
+  /* ---------------- VALUE CARDS ---------------- */
+  .value{ background:var(--deep-teal); border-top:var(--edge); border-bottom:var(--edge); }
+  .value-grid{
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:1px;
+    background:rgba(234,246,251,0.08); border:1px solid rgba(234,246,251,0.08);
+    border-radius:12px; overflow:hidden;
+  }
+  .value-card{ background:var(--panel); padding:32px 28px; display:flex; flex-direction:column; gap:14px; }
+  .value-card .icon{ width:36px; height:36px; color:var(--reef-cyan); }
+  .value-card h3{ font-family:var(--font-mono); font-weight:700; font-size:1rem; }
+  .value-card p{ color:var(--foam-soft); font-size:0.9rem; line-height:1.6; }
+
+  /* ---------------- RENDER LAYER LIST ---------------- */
+  .layers{ background:var(--abyss-deep); }
+  .layer-row{
+    display:grid; grid-template-columns:56px 1fr; gap:20px;
+    padding:24px 0; border-top:var(--edge); align-items:start;
+  }
+  .layer-row:last-child{ border-bottom:var(--edge); }
+  .layer-num{ font-family:var(--font-pixel-lg); font-size:1.5rem; color:var(--reef-cyan); line-height:1; padding-top:2px; }
+  .layer-body h3{ font-family:var(--font-mono); font-weight:700; font-size:1rem; margin-bottom:6px; }
+  .layer-body p{ color:var(--foam-soft); font-size:0.9rem; line-height:1.6; max-width:560px; }
+
+  /* ---------------- AUDIO CALLOUT ---------------- */
+  .audio-section{
+    background:linear-gradient(160deg, rgba(180,120,255,0.08), rgba(2,12,20,0));
+    border-top:var(--edge);
+  }
+  .audio-grid{ display:grid; grid-template-columns:1fr; gap:40px; align-items:center; }
+  .audio-copy p.lead{ font-size:1.02rem; line-height:1.65; color:var(--foam-soft); margin-top:16px; max-width:500px; }
+  .audio-tags{ display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .audio-tag{
+    font-family:var(--font-mono); font-size:0.66rem; letter-spacing:0.04em; text-transform:uppercase;
+    border:1px solid rgba(180,120,255,0.4); color:var(--jelly-violet); padding:6px 12px; border-radius:999px;
+  }
+  .audio-mock{
+    background:rgba(4,16,22,0.6); border:1px solid rgba(90,220,230,0.35); border-radius:10px;
+    padding:26px; display:flex; flex-direction:column; gap:16px;
+  }
+  .audio-mock .fake-btn{
+    font-family:var(--font-mono); font-size:0.7rem; color:#a8f0f5; background:rgba(4,16,22,0.6);
+    border:1px solid rgba(90,220,230,0.4); border-radius:4px; padding:8px 12px; align-self:flex-start;
+  }
+  .waveform{ display:flex; align-items:flex-end; gap:3px; height:60px; }
+  .waveform span{
+    flex:1; background:linear-gradient(to top, var(--reef-cyan), var(--jelly-violet));
+    border-radius:2px; animation:wave 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce){ .waveform span{ animation:none; } }
+  @keyframes wave{ 0%,100%{ transform:scaleY(0.3); } 50%{ transform:scaleY(1); } }
+
+  /* ---------------- FINAL CTA ---------------- */
+  .final-cta{ background:var(--abyss-deep); border-top:var(--edge); }
+  .final-cta-inner{
+    background:linear-gradient(135deg, rgba(77,216,255,0.16), rgba(255,111,97,0.1));
+    border:1px solid rgba(77,216,255,0.3); border-radius:14px;
+    padding:clamp(34px,6vw,68px);
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:32px;
+  }
+  .final-cta h2{ font-family:var(--font-pixel-lg); font-weight:400; font-size:clamp(1.8rem,3.8vw,2.5rem); max-width:480px; }
+  .final-cta p{ color:var(--foam-soft); margin-top:12px; max-width:440px; }
+
+  footer{ padding:40px 0 56px; border-top:var(--edge); background:var(--abyss); }
+  .foot-inner{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:center; }
+  footer p{ font-family:var(--font-mono); font-size:0.68rem; color:var(--foam-faint); letter-spacing:0.03em; }
+
+  /* ---------------- REVEAL ANIMATION ---------------- */
+  .reveal{ opacity:0; transform:translateY(28px); transition:opacity 0.7s cubic-bezier(.16,.84,.44,1), transform 0.7s cubic-bezier(.16,.84,.44,1); }
+  .reveal.in-view{ opacity:1; transform:translateY(0); }
+  .reveal-delay-1{ transition-delay:0.08s; }
+  .reveal-delay-2{ transition-delay:0.16s; }
+  .reveal-delay-3{ transition-delay:0.24s; }
+  .reveal-delay-4{ transition-delay:0.32s; }
+  .reveal-delay-5{ transition-delay:0.4s; }
+  .reveal-delay-6{ transition-delay:0.48s; }
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{ opacity:1; transform:none; transition:none; }
+    html{ scroll-behavior:auto; }
+  }
+
+  /* ---------------- RESPONSIVE ---------------- */
+  @media (min-width: 900px){
+    .hero{ padding:170px 0 110px; }
+    .value-grid{ grid-template-columns:repeat(4,1fr); }
+    .layer-row{ grid-template-columns:70px 1fr; }
+    .audio-grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width: 899px){
+    nav.desktop-links{ display:none; }
+    .nav-cta{ display:none; }
+    .hamburger{ display:flex; }
+  }
+  @media (max-width: 560px){
+    section{ padding:70px 0; }
+    .hero{ padding:118px 0 60px; }
+    .value-card{ padding:24px 20px; }
+    .final-cta-inner{ flex-direction:column; align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bubble-field" id="bubbleField"></div>
+
+<header class="site-nav" id="top">
+  <div class="nav-inner">
+    <a href="#top" class="logo">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="16" cy="16" rx="13" ry="7" fill="#4dd8ff" opacity="0.9"/>
+        <path d="M4 16 C10 10 22 10 28 16 C22 22 10 22 4 16 Z" fill="#2b8fb0"/>
+        <path d="M28 16 L32 11 L32 21 Z" fill="#4dd8ff"/>
+        <circle cx="10" cy="14" r="1.4" fill="#03131c"/>
+        <path d="M9 22 C12 25 16 25 18 22" stroke="#ff6f61" stroke-width="1.4" fill="none"/>
+      </svg>
+      <span class="logo-text">
+        <span class="name">TERUMBU.PIXEL</span>
+        <span class="tag">Ambient Reef Studio</span>
+      </span>
+    </a>
+    <nav class="desktop-links">
+      <a href="#fitur">Fitur</a>
+      <a href="#lapisan">Urutan Render</a>
+      <a href="#audio">Audio</a>
+    </nav>
+    <a href="#pasang" class="nav-cta">Pasang di Layarku</a>
+    <button class="hamburger" id="hamburgerBtn" aria-label="Buka menu" aria-expanded="false">
+      <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#fitur">Fitur</a>
+  <a href="#lapisan">Urutan Render</a>
+  <a href="#audio">Audio</a>
+  <a href="#pasang" class="mm-cta">Pasang di Layarku</a>
+  <p class="mm-foot">RENDER LANGSUNG // 192×108PX</p>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy reveal">
+        <div class="eyebrow">0m — permukaan</div>
+        <h1>Turun ke bawah laut, <em>tanpa basah</em></h1>
+        <p class="sub">Terumbu.Pixel adalah akuarium piksel yang benar-benar hidup: ikan berenang bergerombol, ubur-ubur menyala berdenyut, karang bergoyang pelan — semua digambar ulang 60 kali per detik langsung di canvas, lengkap dengan suara ambient yang disintesis live, bukan file audio yang diputar ulang.</p>
+        <div class="hero-actions">
+          <a href="#pasang" class="btn-primary">Pasang di Layarku</a>
+          <a href="#audio" class="btn-ghost">Dengar Suaranya</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="num">192px</div><div class="lbl">Resolusi native</div></div>
+          <div><div class="num">0</div><div class="lbl">File MP3 diputar</div></div>
+          <div><div class="num">4+</div><div class="lbl">Makhluk bergerak sendiri</div></div>
+        </div>
+      </div>
+
+      <div class="device-col reveal reveal-delay-2">
+        <div class="device-frame">
+          <span class="device-bezel-label">TANK #01</span>
+          <div class="device-screen" id="wrap">
+            <canvas id="c" width="192" height="108"></canvas>
+            <div id="label">Underwater Coral Reef</div>
+            <button id="soundBtn">🔊 Aktifkan Suara</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="value" id="fitur">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="depth-tick">8m</div>
+        <div class="eyebrow">Spesifikasi tangki</div>
+        <h2>Kenapa ini bukan sekadar GIF</h2>
+        <p>Setiap makhluk di tangki ini punya fase geraknya sendiri dan digambar ulang tiap frame — bukan video yang di-loop diam-diam.</p>
+      </div>
+      <div class="value-grid">
+        <div class="value-card reveal reveal-delay-1">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+          <h3>Piksel asli, bukan upscale</h3>
+          <p>Digambar procedural di kanvas 192×108, lalu ditampilkan tajam pakai image-rendering pixelated — bukan foto yang dikecilin.</p>
+        </div>
+        <div class="value-card reveal reveal-delay-2">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12h4M8 12a4 4 0 1 1 8 0 4 4 0 1 1 8 0" stroke-linecap="round"/></svg>
+          <h3>Suara lahir dari kode</h3>
+          <p>Dengungan air, nada rendah mirip paus, dan gelembung acak — semua disintesis langsung lewat Web Audio API, tanpa file mp3.</p>
+        </div>
+        <div class="value-card reveal reveal-delay-3">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12c3-4 6-4 9 0s6 4 9 0" stroke-linecap="round"/></svg>
+          <h3>Ekosistem yang sungguh bergerak</h3>
+          <p>Tiga sekolah ikan, empat ubur-ubur menyala, rumput laut yang goyang, dan tiga jenis karang — semua punya fase acak masing-masing.</p>
+        </div>
+        <div class="value-card reveal reveal-delay-4">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v6M8 6l4 3 4-3M5 12h14M5 12l2 9h10l2-9"/></svg>
+          <h3>Ringan buat ditinggal nyala</h3>
+          <p>Resolusi native yang kecil bikin tangki ini aman dipakai jadi wallpaper atau second-screen tanpa bikin laptop panas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="layers" id="lapisan">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Urutan render</div>
+        <h2>6 lapisan yang digambar ulang tiap frame</h2>
+        <p>Ini urutan asli yang dijalankan setiap requestAnimationFrame — bukan cuma daftar fitur, tapi tumpukan gambar sungguhan dari belakang ke depan.</p>
+      </div>
+      <div class="layers-list">
+        <div class="layer-row reveal">
+          <div class="layer-num">01</div>
+          <div class="layer-body">
+            <h3>Gradasi air</h3>
+            <p>Lapisan paling belakang — warna biru terang dekat permukaan berangsur jadi nyaris hitam menuju dasar tangki.</p>
+          </div>
+        </div>
+        <div class="layer-row reveal reveal-delay-1">
+          <div class="layer-num">02</div>
+          <div class="layer-body">
+            <h3>Cahaya tembus (god rays)</h3>
+            <p>Balok cahaya matahari yang bergoyang pelan menembus kolom air, memberi kedalaman sebelum objek lain digambar.</p>
+          </div>
+        </div>
+        <div class="layer-row reveal reveal-delay-2">
+          <div class="layer-num">03</div>
+          <div class="layer-body">
+            <h3>Ubur-ubur menyala</h3>
+            <p>Glow ungu yang berdenyut digambar dulu, baru tubuh dan tentakel ubur-ubur di atasnya, biar cahayanya terasa menyebar.</p>
+          </div>
+        </div>
+        <div class="layer-row reveal reveal-delay-3">
+          <div class="layer-num">04</div>
+          <div class="layer-body">
+            <h3>Rumput laut & dasar karang</h3>
+            <p>Batang rumput laut bergoyang, disusul tiga jenis karang — cabang, kipas, dan otak — masing-masing pakai pola gambar sendiri.</p>
+          </div>
+        </div>
+        <div class="layer-row reveal reveal-delay-4">
+          <div class="layer-num">05</div>
+          <div class="layer-body">
+            <h3>Sekolah ikan & gelembung</h3>
+            <p>Makhluk kecil yang terus bergerak melintasi bingkai, tiap ekor dan gelembung punya kecepatan serta fase goyang sendiri.</p>
+          </div>
+        </div>
+        <div class="layer-row reveal reveal-delay-5">
+          <div class="layer-num">06</div>
+          <div class="layer-body">
+            <h3>Vignette kedalaman</h3>
+            <p>Lapisan paling depan — gradasi gelap di tepi layar supaya mata langsung fokus ke tengah tangki.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="audio-section" id="audio">
+    <div class="wrap audio-grid">
+      <div class="audio-copy reveal">
+        <div class="depth-tick">15m</div>
+        <div class="eyebrow">Audio generatif</div>
+        <h2 style="font-family:var(--font-pixel-lg); font-weight:400; font-size:clamp(1.8rem,3.6vw,2.5rem);">Suaranya juga hidup, bukan rekaman</h2>
+        <p class="lead">Tombol suara di tangki bukan cuma memutar file — dia menyalakan oscillator dan noise buffer yang jalan langsung di browser. Dengungan air rendah, nada mirip paus yang melayang pelan, dan gelembung acak yang muncul tiap beberapa detik, semuanya dibangun real-time.</p>
+        <div class="audio-tags">
+          <span class="audio-tag">Lowpass Hum</span>
+          <span class="audio-tag">Whale Drift Oscillator</span>
+          <span class="audio-tag">Random Bubble Blips</span>
+        </div>
+      </div>
+      <div class="audio-mock reveal reveal-delay-2">
+        <span class="fake-btn">🔊 Suara Aktif</span>
+        <div class="waveform">
+          <span style="animation-delay:0s"></span>
+          <span style="animation-delay:0.1s"></span>
+          <span style="animation-delay:0.2s"></span>
+          <span style="animation-delay:0.3s"></span>
+          <span style="animation-delay:0.15s"></span>
+          <span style="animation-delay:0.25s"></span>
+          <span style="animation-delay:0.05s"></span>
+          <span style="animation-delay:0.35s"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta" id="pasang">
+    <div class="wrap">
+      <div class="final-cta-inner reveal">
+        <div>
+          <h2>Pasang tangki ini di layar kamu</h2>
+          <p>Satu file HTML, canvas-based, dengan audio yang disintesis live. Tinggal ganti palet karang dan kecepatan arus sesuai suasana yang kamu mau.</p>
+        </div>
+        <a href="#top" class="btn-primary">Ambil Kode Sumbernya</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <p>TERUMBU.PIXEL — AMBIENT SCREENSAVER BERBASIS CANVAS</p>
+    <p>RENDER LANGSUNG. AUDIO SINTESIS LANGSUNG. NOL FILE VIDEO.</p>
+  </div>
+</footer>
+
+<script>
+/* ---------------- AMBIENT BUBBLE FIELD ---------------- */
+const bubbleField = document.getElementById('bubbleField');
+const bubbleCount = window.innerWidth < 700 ? 10 : 18;
+for (let i = 0; i < bubbleCount; i++) {
+  const el = document.createElement('div');
+  el.className = 'bg-bubble';
+  const size = 4 + Math.random() * 14;
+  el.style.width = size + 'px';
+  el.style.height = size + 'px';
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+  const duration = 14 + Math.random() * 18;
+  el.style.animationDuration = duration + 's';
+  el.style.animationDelay = (-Math.random() * duration) + 's';
+  bubbleField.appendChild(el);
+}
+
+/* ---------------- NAV BEHAVIOR ---------------- */
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+
+function closeMenu(){
+  hamburgerBtn.classList.remove('active');
+  hamburgerBtn.setAttribute('aria-expanded','false');
+  mobileMenu.classList.remove('open');
+  document.body.classList.remove('menu-open');
+}
+function toggleMenu(){
+  const isOpen = mobileMenu.classList.toggle('open');
+  hamburgerBtn.classList.toggle('active', isOpen);
+  hamburgerBtn.setAttribute('aria-expanded', String(isOpen));
+  document.body.classList.toggle('menu-open', isOpen);
+}
+hamburgerBtn.addEventListener('click', toggleMenu);
+mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+
+/* ---------------- SCROLL REVEAL ---------------- */
+const revealEls = document.querySelectorAll('.reveal');
+if ('IntersectionObserver' in window){
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        entry.target.classList.add('in-view');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+  revealEls.forEach(el => io.observe(el));
+} else {
+  revealEls.forEach(el => el.classList.add('in-view'));
+}
+</script>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W = canvas.width, H = canvas.height;
+
+function seededRand(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+// ---------- Water gradient ----------
+function drawWater() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a3550');
+  g.addColorStop(0.4, '#062840');
+  g.addColorStop(0.75, '#031a2c');
+  g.addColorStop(1, '#010e1c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- God rays ----------
+function drawGodRays(t) {
+  ctx.save();
+  ctx.globalAlpha = 0.06;
+  for (let i = 0; i < 6; i++) {
+    const baseX = (i * 40 + Math.sin(t * 0.01 + i) * 15) % (W + 60) - 30;
+    const g = ctx.createLinearGradient(baseX, 0, baseX + 40, H);
+    g.addColorStop(0, 'rgba(200,240,255,0.8)');
+    g.addColorStop(1, 'rgba(200,240,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(baseX - 8, 0);
+    ctx.lineTo(baseX + 8, 0);
+    ctx.lineTo(baseX + 30, H);
+    ctx.lineTo(baseX - 30, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- Sea floor + coral ----------
+const floorY = H * 0.88;
+const coralPalette = ['#ff6f61', '#ff9f45', '#ffd166', '#ef476f', '#c74b6b'];
+const corals = [];
+const cRnd = seededRand(3);
+let cx = 0;
+while (cx < W) {
+  const type = Math.floor(cRnd() * 3);
+  const h = 10 + cRnd() * 22;
+  const w = 6 + cRnd() * 10;
+  corals.push({ x: cx, h, w, type, color: coralPalette[Math.floor(cRnd() * coralPalette.length)], phase: cRnd() * Math.PI * 2 });
+  cx += w + 4 + cRnd() * 14;
+}
+function drawCoral(c, t) {
+  const sway = Math.sin(t * 0.03 + c.phase) * 1.2;
+  ctx.fillStyle = c.color;
+  if (c.type === 0) {
+    for (let i = 0; i < 4; i++) {
+      const bx = c.x + (i - 1.5) * (c.w / 3.5) + sway * (i / 4);
+      const bh = c.h * (0.6 + (i % 2) * 0.4);
+      ctx.fillRect(bx, floorY - bh, 2, bh);
+      ctx.fillRect(bx - 1, floorY - bh, 4, 2);
+    }
+  } else if (c.type === 1) {
+    for (let i = 0; i <= 6; i++) {
+      const angle = (-Math.PI/2.4) + (i / 6) * (Math.PI / 1.2) + sway * 0.02;
+      const bx = c.x + Math.cos(angle) * c.w;
+      const by = floorY - Math.sin(angle) * c.h;
+      ctx.fillRect(c.x, floorY, (bx - c.x), 1);
+      ctx.fillRect(bx, by, 1, 1);
+    }
+  } else {
+    for (let y = 0; y < c.h * 0.5; y++) {
+      const rowW = c.w * (1 - y / (c.h * 0.5)) * 0.8 + c.w * 0.2;
+      ctx.fillRect(c.x - rowW/2 + sway * 0.3, floorY - y, rowW, 1);
+    }
+  }
+}
+function drawFloor() {
+  ctx.fillStyle = '#0a2030';
+  ctx.fillRect(0, floorY, W, H - floorY);
+  ctx.fillStyle = '#0d2838';
+  for (let x = 0; x < W; x += 6) {
+    ctx.fillRect(x, floorY, 4, 1);
+  }
+}
+
+// ---------- Seaweed ----------
+const weeds = [];
+const wRnd = seededRand(6);
+for (let i = 0; i < 14; i++) {
+  weeds.push({
+    x: wRnd() * W,
+    h: 12 + wRnd() * 16,
+    segs: 5,
+    phase: wRnd() * Math.PI * 2
+  });
+}
+function drawSeaweed(t) {
+  ctx.strokeStyle = '#1f6b4a';
+  ctx.lineWidth = 2;
+  weeds.forEach(wd => {
+    ctx.beginPath();
+    ctx.moveTo(wd.x, floorY);
+    let px = wd.x, py = floorY;
+    for (let s = 1; s <= wd.segs; s++) {
+      const frac = s / wd.segs;
+      const sway = Math.sin(t * 0.04 + wd.phase + frac * 2) * 3 * frac;
+      const nx = wd.x + sway;
+      const ny = floorY - wd.h * frac;
+      ctx.lineTo(nx, ny);
+      px = nx; py = ny;
+    }
+    ctx.stroke();
+  });
+}
+
+// ---------- Bubbles ----------
+const bubbles = [];
+for (let i = 0; i < 25; i++) {
+  bubbles.push({
+    x: Math.random() * W,
+    y: floorY + Math.random() * 20,
+    r: 0.5 + Math.random() * 1.5,
+    speed: 0.2 + Math.random() * 0.4,
+    wobble: Math.random() * Math.PI * 2
+  });
+}
+function drawBubbles(t) {
+  ctx.strokeStyle = 'rgba(200,240,255,0.4)';
+  bubbles.forEach(b => {
+    b.y -= b.speed;
+    b.wobble += 0.08;
+    const wx = Math.sin(b.wobble) * 1.5;
+    if (b.y < 0) {
+      b.y = floorY + Math.random() * 10;
+      b.x = Math.random() * W;
+    }
+    ctx.beginPath();
+    ctx.arc(b.x + wx, b.y, b.r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+}
+
+// ---------- Fish schools ----------
+function makeFishSchool(count, color, size, baseY, speed, seed) {
+  const rnd = seededRand(seed);
+  const fish = [];
+  for (let i = 0; i < count; i++) {
+    fish.push({
+      x: rnd() * W,
+      y: baseY + (rnd() - 0.5) * 14,
+      phase: rnd() * Math.PI * 2,
+      speed: speed * (0.85 + rnd() * 0.3)
+    });
+  }
+  return { fish, color, size };
+}
+const schools = [
+  makeFishSchool(8, '#ffb84d', 2, H * 0.35, 0.35, 12),
+  makeFishSchool(5, '#4dd8ff', 3, H * 0.5, 0.22, 13),
+  makeFishSchool(3, '#ff6f9f', 2, H * 0.25, 0.28, 14)
+];
+function drawFish(x, y, size, color, dir, t, phase) {
+  const flap = Math.sin(t * 0.3 + phase) * size * 0.4;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, size * 1.6, size, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - dir * size * 1.6, y);
+  ctx.lineTo(x - dir * size * 2.6, y - flap);
+  ctx.lineTo(x - dir * size * 2.6, y + flap);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x + dir * size * 0.7, y - 1, 1, 1);
+}
+function drawSchools(t) {
+  schools.forEach(school => {
+    school.fish.forEach(f => {
+      f.x += f.speed;
+      const dir = 1;
+      if (f.x > W + 10) f.x = -10;
+      const yOff = Math.sin(t * 0.05 + f.phase) * 3;
+      drawFish(f.x, f.y + yOff, school.size, school.color, dir, t, f.phase);
+    });
+  });
+}
+
+// ---------- Jellyfish (glowing) ----------
+const jellies = [];
+for (let i = 0; i < 4; i++) {
+  jellies.push({
+    x: Math.random() * W,
+    y: Math.random() * H * 0.5,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.05 + Math.random() * 0.05
+  });
+}
+function drawJelly(j, t) {
+  const bob = Math.sin(t * 0.06 + j.phase) * 3;
+  const pulse = 1 + Math.sin(t * 0.1 + j.phase) * 0.15;
+  const y = j.y + bob;
+  const glow = ctx.createRadialGradient(j.x, y, 0, j.x, y, 10 * pulse);
+  glow.addColorStop(0, 'rgba(180,120,255,0.25)');
+  glow.addColorStop(1, 'rgba(180,120,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(j.x - 12, y - 12, 24, 24);
+
+  ctx.fillStyle = 'rgba(220,180,255,0.7)';
+  ctx.beginPath();
+  ctx.ellipse(j.x, y, 4 * pulse, 3 * pulse, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(220,180,255,0.4)';
+  for (let i = -2; i <= 2; i++) {
+    const tentacleSway = Math.sin(t * 0.1 + j.phase + i) * 2;
+    ctx.beginPath();
+    ctx.moveTo(j.x + i * 1.5, y);
+    ctx.lineTo(j.x + i * 1.5 + tentacleSway, y + 6 + Math.abs(i));
+    ctx.stroke();
+  }
+}
+function drawJellies(t) {
+  jellies.forEach(j => {
+    j.x += Math.sin(t * 0.01 + j.phase) * 0.1;
+    drawJelly(j, t);
+  });
+}
+
+// ---------- Overlay ----------
+function drawOverlay() {
+  const g = ctx.createRadialGradient(W/2, H/2, H/3, W/2, H/2, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,5,10,0.5)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+let t = 0;
+function loop() {
+  t += 1;
+  drawWater();
+  drawGodRays(t);
+  drawJellies(t);
+  drawSeaweed(t);
+  drawFloor();
+  corals.forEach(c => drawCoral(c, t));
+  drawSchools(t);
+  drawBubbles(t);
+  drawOverlay();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ================= AUDIO: Underwater ambience =================
+let audioCtx, masterGain, isPlaying = false;
+const soundBtn = document.getElementById('soundBtn');
+
+function buildNoiseBuffer(ctx, seconds) {
+  const bufferSize = ctx.sampleRate * seconds;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+function startAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.5;
+  masterGain.connect(audioCtx.destination);
+
+  const humBuf = buildNoiseBuffer(audioCtx, 4);
+  const humSrc = audioCtx.createBufferSource();
+  humSrc.buffer = humBuf;
+  humSrc.loop = true;
+  const humFilter = audioCtx.createBiquadFilter();
+  humFilter.type = 'lowpass';
+  humFilter.frequency.value = 350;
+  const humGain = audioCtx.createGain();
+  humGain.gain.value = 0.08;
+  humSrc.connect(humFilter).connect(humGain).connect(masterGain);
+  humSrc.start();
+  const humLfo = audioCtx.createOscillator();
+  humLfo.frequency.value = 0.05;
+  const humLfoGain = audioCtx.createGain();
+  humLfoGain.gain.value = 0.02;
+  humLfo.connect(humLfoGain).connect(humGain.gain);
+  humLfo.start();
+
+  const whaleOsc = audioCtx.createOscillator();
+  whaleOsc.type = 'sine';
+  whaleOsc.frequency.value = 90;
+  const whaleGain = audioCtx.createGain();
+  whaleGain.gain.value = 0.03;
+  const whaleFilter = audioCtx.createBiquadFilter();
+  whaleFilter.type = 'lowpass';
+  whaleFilter.frequency.value = 300;
+  whaleOsc.connect(whaleFilter).connect(whaleGain).connect(masterGain);
+  whaleOsc.start();
+  const whaleLfo = audioCtx.createOscillator();
+  whaleLfo.frequency.value = 0.02;
+  const whaleLfoGain = audioCtx.createGain();
+  whaleLfoGain.gain.value = 12;
+  whaleLfo.connect(whaleLfoGain).connect(whaleOsc.frequency);
+  whaleLfo.start();
+
+  function playBubble() {
+    if (!isPlaying) { setTimeout(playBubble, 2000); return; }
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    const startFreq = 300 + Math.random() * 300;
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 2.2, now + 0.15);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(0.035, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    osc.connect(g).connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+    setTimeout(playBubble, 400 + Math.random() * 1200);
+  }
+  setTimeout(playBubble, 1000);
+
+  isPlaying = true;
+}
+
+soundBtn.addEventListener('click', () => {
+  if (!audioCtx) {
+    startAudio();
+    soundBtn.textContent = '🔊 Suara Aktif';
+    setTimeout(() => { soundBtn.style.opacity = '0.35'; }, 1500);
+  } else {
+    isPlaying = !isPlaying;
+    masterGain.gain.setTargetAtTime(isPlaying ? 0.5 : 0, audioCtx.currentTime, 0.2);
+    soundBtn.textContent = isPlaying ? '🔊 Suara Aktif' : '🔇 Suara Mati';
+    soundBtn.style.opacity = '0.35';
+  }
+});
+soundBtn.addEventListener('mouseenter', () => { soundBtn.style.opacity = '1'; });
+soundBtn.addEventListener('mouseleave', () => { if (audioCtx) soundBtn.style.opacity = '0.35'; });
+</script>
+</body>
+</html>
